@@ -1,0 +1,8 @@
+Gözlem,Model,other PR-AUC,genel PR-AUC,genel ROC-AUC,olay F1
+LEAD test,"L1 LightGBM, behavior (final)",0.05109725644957136,0.6463847968027814,0.8993178226856943,
+LEAD test,"L1-FE LightGBM, full",0.11951100190524865,0.8192555085195042,0.9544784623282325,
+LEAD test,"L5-FE LightGBM+GRU, full",0.12468764004366924,0.8175716233042772,0.9557958503003198,
+"Hane val-hold (A6, test sonrası)",A3-s2s-norm,,,,0.4939874886154378
+"Hane val-hold (A6, test sonrası)",A5-mean-z,,,,0.4619529570237419
+"Hane val-hold (A6, test sonrası)",A6-dual,,,,0.5648827248864154
+"Hane val-hold (A6, test sonrası)",A6-dual+taban,,,,0.6350010800234973
