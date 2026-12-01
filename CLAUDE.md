@@ -110,6 +110,16 @@ Tam liste README §5'tedir.
 - Rapor ve sunumdaki sayılar yalnızca `results/tables/` (ve `results/eld/tables/`) dosyalarından alınır. Rapor, kod ve sunum tutarlı olmalıdır.
 - Literatürle kıyas yaparken veri seti, çözünürlük, ufuk, bölme yöntemi ve metrik farklarını belirt; koşullar farklıysa doğrudan "daha iyiyiz" deme.
 
+## Rapor kuralları (final rapor boyunca geçerli; `docs/rapor/DILARA_RAPOR_REHBERI.md`, plan `docs/rapor/rapor_plani.md`)
+1. **Raporda hiçbir sayı elle yazılmaz.** Her sayı `results/` altındaki tablolardan ya da `docs/*_sonuclar.md` dosyalarından betikle alınır; kaynağı betikte yorum olarak durur.
+2. **Model eğitilmez, test çalıştırılmaz, `results/` değiştirilmez.**
+3. **Kaynak uydurulmaz.** Kaynakçaya yalnızca DOI'si veya resmi bağlantısı doğrulanmış kaynak girer.
+4. **v2 taban kanalı** ders dışından bir öğretim üyesinin önerisidir; anıldığı her yerde bu belirtilir.
+5. **Test sonrası gözlemler** "test sonrası gözlem" olarak etiketlenir, final sonuç gibi sunulmaz. Örnekler: L1-FE full'ün testte final modelden (L1 behavior) daha iyi genelleşmesi (`docs/lead_sonuclar.md` §7); testte en yüksek nedensel genel ROC-AUC'nin L5-FE full'de görülmesi (`results/lead/tables/test_results.csv`); A6-dual / A6-dual+taban val-hold sonucu (`docs/final_sonuclar.md`, "Test sonrası geliştirme").
+6. **Plandan sapmalar:** İlk formda planlanan ve uygulanmayan dört aday yöntem (Transformer–K-means, A3 skorunda POT eşikleme, nedensel LSTM-AE + POT, tahmin aralığı), nedeniyle birlikte "Plandan sapmalar" bölümünde açıkça yazılır.
+7. **Abartı yok.** "En iyi", "üstün", "başarılı" gibi ifadeler yalnızca sayılarla desteklenirse kullanılır. Karşılanmayan hedefler açıkça "karşılanmadı" diye yazılır.
+8. **Ders bir sinir ağları dersidir.** Sinir ağı mimarileri (Seq2Seq-LSTM, LSTM, GRU, LSTM-Autoencoder) ayrıntılı ve tensör boyutlarıyla anlatılır. LEAD'de finalin neden LightGBM olduğu, sinir ağı alternatiflerinin sonuçlarıyla birlikte açıklanır.
+
 ## Kullanıcıyla iletişim
 - Kullanıcılar Türkçe yazar; Türkçe cevap ver.
 - Açıklamaları bir öğrenciye anlatır gibi yap: önce sezgi, sonra teknik detay.
