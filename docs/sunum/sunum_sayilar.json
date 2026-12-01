@@ -451,6 +451,14 @@
   "tr": "32",
   "kaynak": "configs/config.yaml anomaly.ae.latent"
  },
+ "ae_max_epochs": {
+  "tr": "60",
+  "kaynak": "configs/config.yaml anomaly.ae.max_epochs"
+ },
+ "ae_patience": {
+  "tr": "8",
+  "kaynak": "configs/config.yaml anomaly.ae.early_stopping_patience"
+ },
  "z_window": {
   "tr": "168",
   "kaynak": "configs/config.yaml anomaly.zscore_window"
@@ -538,6 +546,22 @@
  "lead_seed_n": {
   "tr": "3",
   "kaynak": "configs/lead.yaml split.seeds"
+ },
+ "lead_max_epochs": {
+  "tr": "40",
+  "kaynak": "configs/lead.yaml deep.max_epochs"
+ },
+ "lead_patience": {
+  "tr": "8",
+  "kaynak": "configs/lead.yaml deep.patience"
+ },
+ "lead_grad_clip": {
+  "tr": "1,0",
+  "kaynak": "configs/lead.yaml deep.grad_clip"
+ },
+ "lead_wd": {
+  "tr": "0,00001",
+  "kaynak": "src/pipelines/lead_models.py train_classifier (Adam weight_decay, sabit; betikle okundu)"
  },
  "lead_deney_satir": {
   "tr": "62",
@@ -3322,6 +3346,10 @@
  "top_persembe": {
   "tr": "4",
   "kaynak": "results/tables/anomaly_test_top_events_clean.csv (Perşembe blokları)"
+ },
+ "top_persembe_gece": {
+  "tr": "3",
+  "kaynak": "results/tables/anomaly_test_top_events_clean.csv (Perşembe 00:00'da başlayan bloklar, betikle)"
  },
  "a6_val_dev_a3_s2s_norm_f1": {
   "tr": "0,575",
@@ -10087,12 +10115,52 @@
   "tr": "0,051",
   "kaynak": "results/lead/tables/val_selection_v2.csv"
  },
- "seedfark_l2_fe_full_min": {
-  "tr": "-0,090",
+ "seedfark_if_behavior_min": {
+  "tr": "-0,635",
   "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
  },
- "seedfark_l2_fe_full_max": {
-  "tr": "-0,051",
+ "seedfark_if_behavior_max": {
+  "tr": "-0,533",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_a0_min": {
+  "tr": "-0,422",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_a0_max": {
+  "tr": "-0,220",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r1_min": {
+  "tr": "-0,719",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r1_max": {
+  "tr": "-0,541",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r2_min": {
+  "tr": "-0,458",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r2_max": {
+  "tr": "-0,369",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r3_min": {
+  "tr": "-0,496",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_r3_max": {
+  "tr": "-0,388",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_normal_min": {
+  "tr": "-0,757",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l0_normal_max": {
+  "tr": "-0,571",
   "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
  },
  "seedfark_l1_behavior_min": {
@@ -10101,6 +10169,118 @@
  },
  "seedfark_l1_behavior_max": {
   "tr": "-0,023",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_full_min": {
+  "tr": "-0,057",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_full_max": {
+  "tr": "-0,028",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_fe_behavior_min": {
+  "tr": "-0,176",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_fe_behavior_max": {
+  "tr": "-0,055",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_fe_full_min": {
+  "tr": "-0,004",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_fe_full_max": {
+  "tr": "0,000",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_i_full_min": {
+  "tr": "-0,064",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_i_full_max": {
+  "tr": "-0,008",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_off_full_min": {
+  "tr": "0,032",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l1_off_full_max": {
+  "tr": "0,049",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_behavior_min": {
+  "tr": "-0,221",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_behavior_max": {
+  "tr": "-0,081",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_full_min": {
+  "tr": "-0,215",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_full_max": {
+  "tr": "-0,056",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_fe_behavior_min": {
+  "tr": "-0,179",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_fe_behavior_max": {
+  "tr": "-0,115",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_fe_full_min": {
+  "tr": "-0,090",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_fe_full_max": {
+  "tr": "-0,051",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_i_full_min": {
+  "tr": "-0,132",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l2_i_full_max": {
+  "tr": "-0,112",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l4_min": {
+  "tr": "-0,605",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l4_max": {
+  "tr": "-0,487",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l4_semi_min": {
+  "tr": "-0,316",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l4_semi_max": {
+  "tr": "-0,197",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l5_fe_behavior_min": {
+  "tr": "-0,159",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l5_fe_behavior_max": {
+  "tr": "-0,045",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l5_fe_full_min": {
+  "tr": "0,000",
+  "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
+ },
+ "seedfark_l5_fe_full_max": {
+  "tr": "0,000",
   "kaynak": "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
  },
  "l1_other_kat": {

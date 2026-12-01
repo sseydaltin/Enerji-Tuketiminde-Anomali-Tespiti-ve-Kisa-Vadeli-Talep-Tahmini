@@ -12,8 +12,8 @@
 | L4 Seq2Seq artığı | 0,055 | 0,094 | 0,140 | 0,158 | 0,593 |
 | L4-semi Seq2Seq artığı | 0,048 | 0,075 | 0,431 | 0,490 | 0,727 |
 | L0-A0 z-skoru | 0,057 | 0,035 | 0,361 | 0,383 | 0,735 |
-| L0-R3 kural | 0,00734 | 0,00496 | 0,225 | 0,398 | 0,772 |
-| Isolation Forest | 0,012 | 0,00839 | 0,089 | 0,200 | 0,762 |
+| L0-R3 kural | 0,007 | 0,005 | 0,225 | 0,398 | 0,772 |
+| Isolation Forest | 0,012 | 0,008 | 0,089 | 0,200 | 0,762 |
 | L1-OFF (offline, yalnız kıyas) | 0,057 | 0,123 | 0,707 | 0,867 | 0,972 |
 
 Kaynak: results/lead/tables/test_summary_val_vs_test.csv. 3 seed ortalaması. L1-OFF offline, yalnız literatür kıyası; seçime girmedi.

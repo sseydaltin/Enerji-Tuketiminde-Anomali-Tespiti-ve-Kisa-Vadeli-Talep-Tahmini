@@ -100,13 +100,25 @@ def save_figure(fig, name, description, source, note=""):
     print(f"  görsel: {name}.png")
 
 
-def save_table(frame, name, title, source, note=""):
-    """Tabloyu CSV (ham değerler) ve Markdown (Türkçe ondalık, başlık + kaynak notu) olarak yazar."""
+def save_table(frame, name, title, source, note="", digits=None):
+    """Tabloyu CSV (ham değerler) ve Markdown (Türkçe ondalık, başlık + kaynak notu) olarak yazar.
+
+    digits: {sütun: ondalık basamak} — bu sütunlarda küçük değerler de sabit basamakla yazılır
+    (ör. 0,00466 → 0,005), tablo içinde biçim tutarlı olsun diye. CSV'ye ham değer yazılır.
+    """
     frame.to_csv(TAB_DIR / f"{name}.csv", index=False)
+    digits = digits or {}
     lines = [f"**{title}**", "", "| " + " | ".join(map(str, frame.columns)) + " |",
              "|" + "---|" * len(frame.columns)]
     for _, row in frame.iterrows():
-        cells = [tr_num(v) if isinstance(v, (float, np.floating)) else str(v) for v in row]
+        cells = []
+        for col, v in row.items():
+            if not isinstance(v, (float, np.floating)):
+                cells.append(str(v))
+            elif col in digits and not np.isnan(v):
+                cells.append(f"{v:.{digits[col]}f}".replace(".", ","))          # sabit basamak
+            else:
+                cells.append(tr_num(v))
         lines.append("| " + " | ".join(cells) + " |")
     lines += ["", f"Kaynak: {source}" + (f". {note}" if note else "")]
     (TAB_DIR / f"{name}.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -280,6 +292,16 @@ def lead_l2_params():
     exp = pd.read_csv(RES / "lead" / "experiments.csv")
     rows = exp[(exp["model"] == "L2") & (exp["set"] == "full") & (exp["bolme"] == "bina")]
     return {int(r.seed): json.loads(r.params) for r in rows.itertuples()}
+
+
+def lead_weight_decay():
+    """LEAD GRU'nun Adam weight decay değeri: config'te değil, train_classifier içinde sabit yazılıdır.
+
+    Değer elle kopyalanmasın diye kaynak koddan okunur (src/pipelines/lead_models.py, `weight_decay=...`).
+    """
+    code = (PROJECT_ROOT / "src" / "pipelines" / "lead_models.py").read_text(encoding="utf-8")
+    body = code.split("def train_classifier", 1)[1].split("\ndef ", 1)[0]
+    return float(re.search(r"weight_decay=([0-9.eE-]+)", body).group(1))
 
 
 def fig_gru():
@@ -1209,16 +1231,25 @@ def tables(frame, config):
     hp.append({"Model": "A2 LSTM-AE", "Mimari": "lstm-ae", "Girdi": f"{ae['window']} × 1", "Ufuk": "–",
                "Gizli × katman": f"{ae['hidden']} → {ae['latent']}", "Dropout": ae["dropout"], "lr": ae["lr"],
                "Weight decay": ae["weight_decay"], "Batch": ae["batch_size"], "Kayıp": "mse", "Karıştırma": "–"})
-    for seed, p in sorted(lead_l2_params().items()):
-        hp.append({"Model": f"LEAD L2 (seed {seed})", "Mimari": "gru-sınıflandırıcı", "Girdi": "48 × C",
-                   "Ufuk": "–", "Gizli × katman": f"{p['hidden']} × {p['layers']}", "Dropout": round(p["dropout"], 3),
-                   "lr": p["lr"], "Weight decay": "–", "Batch": p["batch_size"], "Kayıp": "ağırlıklı BCE",
-                   "Karıştırma": "–"})
+    # LEAD L2: üç bölme seed'inde Optuna ayrı ayar seçti → tek satır, seed'e göre aralık (ayrıntı dipnotta).
+    l2 = sorted(lead_l2_params().items())
+    shapes = list(dict.fromkeys(f"{p['hidden']} × {p['layers']}" for _, p in l2))        # tekrarsız, seed sırasıyla
+    batches = sorted({p["batch_size"] for _, p in l2})
+
+    def span(name):
+        """Seed'ler arası en küçük–en büyük değer, Türkçe ondalıkla."""
+        values = [p[name] for _, p in l2]
+        return f"{tr_num(min(values))}–{tr_num(max(values))}"
+    hp.append({"Model": f"LEAD L2 ({len(l2)} seed)", "Mimari": "gru-sınıflandırıcı", "Girdi": "48 × C", "Ufuk": "–",
+               "Gizli × katman": " / ".join(shapes), "Dropout": span("dropout"), "lr": span("lr"),
+               "Weight decay": lead_weight_decay(), "Batch": " / ".join(map(str, batches)), "Kayıp": "ağırlıklı BCE",
+               "Karıştırma": "–"})
     save_table(pd.DataFrame(hp), "T03_hiperparametreler", "Sinir ağı modellerinin hiperparametreleri",
                "models/F10-opt_best.pt, F5-opt_best.pt, F6-C_best.pt (forecast metadata); configs/config.yaml (anomaly.ae); "
-               "results/lead/experiments.csv (L2, full)",
+               "results/lead/experiments.csv (L2, full); src/pipelines/lead_models.py (train_classifier, weight decay)",
                "F10-opt tek katmanlı olduğu için kayıtlı dropout katmanlar arasında uygulanmaz (src/models/seq2seq.py: "
-               "dropout yalnız layers > 1 iken); etkin değer 0'dır.")
+               "dropout yalnız layers > 1 iken); etkin değer 0'dır. LEAD L2 satırındaki aralıklar, üç bölme seed'inde "
+               "Optuna ile ayrı ayrı seçilen değerlerdir; weight decay train_classifier içinde sabittir.")
 
     # T4 — hane tahmin val ve test. Kaynak: results/tables/final_forecast_val_vs_test.csv.
     f = pd.read_csv(RES / "tables" / "final_forecast_val_vs_test.csv")
@@ -1226,8 +1257,10 @@ def tables(frame, config):
                        "Test MAE": f["test_MAE_mean"], "Test MAE std": f["test_MAE_std"], "Val RMSE": f["val_RMSE_mean"],
                        "Test RMSE": f["test_RMSE_mean"], "Val R²": f["val_R2_mean"], "Test R²": f["test_R2_mean"],
                        "SN168'e göre val (%)": f["val_vs_SN168_pct"], "SN168'e göre test (%)": f["test_vs_SN168_pct"]})
+    # Yüzde sütunları 1 ondalık (metindeki %25,6 / %26,0 ile aynı), std 3 ondalık (diğer kW sütunlarıyla aynı).
     save_table(t4, "T04_hane_tahmin_val_test", "Hane tahmini: val ve test (24 saat ufuk, kW)",
-               "results/tables/final_forecast_val_vs_test.csv")
+               "results/tables/final_forecast_val_vs_test.csv",
+               digits={"Test MAE std": 3, "SN168'e göre val (%)": 1, "SN168'e göre test (%)": 1})
 
     # T5 — hane anomali. Kaynak: results/tables/final_anomaly_val_vs_test.csv.
     a = pd.read_csv(RES / "tables" / "final_anomaly_val_vs_test.csv")
@@ -1235,12 +1268,17 @@ def tables(frame, config):
     test = a[a["split"] == "test"].set_index(["scenario", "method"])
     piv["test PR-AUC"] = [test.loc[(s, m), "pr_auc_mean"] for s, m in zip(piv["scenario"], piv["method"])]
     piv["test ROC-AUC"] = [test.loc[(s, m), "roc_auc_mean"] for s, m in zip(piv["scenario"], piv["method"])]
-    piv["scenario"] = piv["scenario"].map({"main": "ana", "hard": "zor"})
-    piv = piv.rename(columns={"scenario": "Senaryo", "method": "Yöntem", "val_dev": "val-dev olay F1",
+    piv = piv.rename(columns={"method": "Yöntem", "val_dev": "val-dev olay F1",
                               "val_hold": "val-hold olay F1", "test": "test olay F1"})
-    save_table(piv[["Senaryo", "Yöntem", "val-dev olay F1", "val-hold olay F1", "test olay F1", "test PR-AUC",
-                    "test ROC-AUC"]], "T05_hane_anomali", "Hane anomali: olay F1 (val-dev / val-hold / test) ve test PR-AUC, ROC-AUC",
+    cols = ["Yöntem", "val-dev olay F1", "val-hold olay F1", "test olay F1", "test PR-AUC", "test ROC-AUC"]
+    # Ana senaryo metindeki tabloda; zor senaryo rapor ekinde (Ek A) ayrı tablo.
+    save_table(piv[piv["scenario"] == "main"][cols], "T05_hane_anomali",
+               "Hane anomali (ana senaryo): olay F1 (val-dev / val-hold / test) ve test PR-AUC, ROC-AUC",
                "results/tables/final_anomaly_val_vs_test.csv", "Final yöntem A3-s2s-norm; val 10, test 5 seed ortalaması.")
+    save_table(piv[piv["scenario"] == "hard"][cols], "T05z_hane_anomali_zor",
+               "Hane anomali (zor senaryo): olay F1 (val-dev / val-hold / test) ve test PR-AUC, ROC-AUC",
+               "results/tables/final_anomaly_val_vs_test.csv",
+               "Eşikler ana senaryonun val-dev seçimidir; val 10, test 5 seed ortalaması.")
 
     # T6 — LEAD ana tablo: other ve genel, val ve test. Kaynak: test_summary_val_vs_test.csv.
     s = lead_summary()
@@ -1254,16 +1292,18 @@ def tables(frame, config):
         x = s[(s["model"] == key[0]) & (s["set"] == key[1]) & (s["dilim"] == "genel") & (s["kume"] == "test")].iloc[0]
         r["genel ROC-AUC test"] = x["roc_auc"]
         rows.append(r)
-    save_table(pd.DataFrame(rows), "T06_lead_val_test", "LEAD: davranışsal (other) ve genel PR-AUC, val ve test",
+    t6 = pd.DataFrame(rows)
+    save_table(t6, "T06_lead_val_test", "LEAD: davranışsal (other) ve genel PR-AUC, val ve test",
                "results/lead/tables/test_summary_val_vs_test.csv",
-               "3 seed ortalaması. L1-OFF offline, yalnız literatür kıyası; seçime girmedi.")
+               "3 seed ortalaması. L1-OFF offline, yalnız literatür kıyası; seçime girmedi.",
+               digits={c: 3 for c in t6.columns if c != "Model"})       # bütün satırlar 3 ondalık (0,00734 → 0,007)
 
     # T7 — LEAD test, alt türler + taban. Kaynak: test_summary_val_vs_test.csv (kume == test).
     st = s[s["kume"] == "test"]
     rows = []
-    for d in ("gap_edge", "frozen", "other", "paylasilan", "tekil", "genel"):
+    for d in ("gap_edge", "frozen", "other", "genel"):     # paylaşılan/tekil dilimleri metinde kullanılmadığı için yok
         part = st[st["dilim"] == d]
-        r = {"Dilim": {"paylasilan": "paylaşılan"}.get(d, d), "Taban": part["taban"].mean()}
+        r = {"Dilim": d, "Taban": part["taban"].mean()}
         for key in [("L1", "behavior"), ("L1-FE", "full"), ("L2-FE", "full"), ("L5-FE", "full"), ("L4", "-")]:
             r[LEAD_NAME[key]] = part[(part["model"] == key[0]) & (part["set"] == key[1])]["pr_auc"].iloc[0]
         rows.append(r)

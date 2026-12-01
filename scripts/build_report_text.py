@@ -17,7 +17,9 @@ Yer tutucular (şablonda):
     {{tablo:T01}}                  "Tablo n"
     {{tablo_ekle:T01|Başlık}}      docs/rapor/tables/T01_*.md tablosu + numaralı başlık + kaynak yorumu
     {{tablo_ekle:@ad|Başlık}}      şablonun sonundaki "@ad" bloğundaki elle yazılmış (sayısız) tablo
+    {{ek_tablo:K}} / {{ek_tablo_ekle:K|Başlık}}  ek tablosu: "Tablo A1" (ana metinden ayrı numara)
     {{kaynakca}}                   atıf yapılan kaynakların IEEE listesi (docs/rapor/kaynakca.md'den)
+    <!-- ŞABLON: ... -->           yalnız şablona ait not; üretilen rapora yazılmaz
 Atıf yapılan bir kaynak kaynakçada yoksa ya da "çıkarıldı – yıl kuralı" ise betik hata verir.
 """
 
@@ -284,6 +286,9 @@ def numbers():
     put("ae_window", ae["window"], 0, src + " anomaly.ae.window")
     put("ae_hidden", ae["hidden"], 0, src + " anomaly.ae.hidden")
     put("ae_latent", ae["latent"], 0, src + " anomaly.ae.latent")
+    # A2 eğitim döngüsü (src/pipelines/train_autoencoder.py): erken durdurma ölçütü val yeniden yapılandırma kaybı
+    put("ae_max_epochs", ae["max_epochs"], 0, src + " anomaly.ae.max_epochs")
+    put("ae_patience", ae["early_stopping_patience"], 0, src + " anomaly.ae.early_stopping_patience")
     put("z_window", cfg["anomaly"]["zscore_window"], 0, src + " anomaly.zscore_window")
     put("z_days", cfg["anomaly"]["zscore_window"] // 24, 0, src + " anomaly.zscore_window / 24")
     put("z_min_std", cfg["anomaly"]["zscore_min_std"], 2, src + " anomaly.zscore_min_std")
@@ -313,6 +318,14 @@ def numbers():
     put("lead_cv_folds", lcfg["budget"]["cv_folds"], 0, src + " budget.cv_folds")
     put("lead_resid_hours", lcfg["a3"]["residual_scale_hours"], 0, src + " a3.residual_scale_hours")
     put("lead_seed_n", len(lcfg["split"]["seeds"]), 0, src + " split.seeds")
+    # LEAD GRU (L2, L2-FE) son eğitimi: src/pipelines/lead_models.py train_classifier (ReduceLROnPlateau yok)
+    put("lead_max_epochs", lcfg["deep"]["max_epochs"], 0, src + " deep.max_epochs")
+    put("lead_patience", lcfg["deep"]["patience"], 0, src + " deep.patience")
+    put("lead_grad_clip", lcfg["deep"]["grad_clip"], 1, src + " deep.grad_clip")
+    code_text = (PROJECT_ROOT / "src" / "pipelines" / "lead_models.py").read_text(encoding="utf-8")
+    body = code_text.split("def train_classifier", 1)[1].split("\ndef ", 1)[0]
+    put("lead_wd", float(re.search(r"weight_decay=([0-9.eE-]+)", body).group(1)), 5,
+        "src/pipelines/lead_models.py train_classifier (Adam weight_decay, sabit; betikle okundu)")
     put("lead_deney_satir", len(pd.read_csv(RES / "lead" / "experiments.csv")), 0, "results/lead/experiments.csv (satır sayısı)")
 
     results_numbers(put, cfg, hourly)
@@ -384,6 +397,10 @@ def results_numbers(put, cfg, hourly):
     top = pd.read_csv(RES / "tables" / "anomaly_test_top_events_clean.csv")
     put("top_blok", len(top), 0, "results/tables/anomaly_test_top_events_clean.csv (satır sayısı)")
     put("top_persembe", (top["weekday"] == "Thursday").sum(), 0, "results/tables/anomaly_test_top_events_clean.csv (Perşembe blokları)")
+    # Perşembe bloklarından yalnız gece yarısı (00:00) başlayanlar: 07-01, 07-15, 07-22; 11-04 10:00 sabah tepesidir.
+    start = pd.to_datetime(top["start"])
+    put("top_persembe_gece", ((top["weekday"] == "Thursday") & (start.dt.hour == 0)).sum(), 0,
+        "results/tables/anomaly_test_top_events_clean.csv (Perşembe 00:00'da başlayan bloklar, betikle)")
     a6 = pd.read_csv(RES / "tables" / "a6_val_summary.csv")
     src = "results/tables/a6_val_summary.csv (test sonrası geliştirme; test kümesinde çalıştırılmadı)"
     for _, row in a6.iterrows():
@@ -464,7 +481,7 @@ def results_numbers(put, cfg, hourly):
                                                                          values="pr_auc")
     ref = gen[("L5-FE", "full")]
     src = "results/lead/tables/val_results.csv (genel PR-AUC, seed başına L5-FE full'e göre fark, betikle)"
-    for m in (("L2-FE", "full"), ("L1", "behavior")):
+    for m in gen.columns:                                           # Ek A tablosundaki bütün modeller
         d = gen[m] - ref
         put(key("seedfark", *m, "min"), d.min(), 3, src)
         put(key("seedfark", *m, "max"), d.max(), 3, src)
@@ -498,9 +515,11 @@ def bibliography():
 def render(template, nums):
     """Yer tutucuları sırayla doldurur; atıf/şekil/tablo numaralarını ilk geçiş sırasına göre verir."""
     entries, removed = bibliography()
-    cites, figs, tabs = {}, {}, {}
+    cites, figs, tabs, ek_tabs = {}, {}, {}, {}
     blocks = dict(re.findall(r"^@(\w+)\n(.*?)\n@son", template, re.M | re.S))
     template = re.sub(r"^@\w+\n.*?\n@son\n?", "", template, flags=re.M | re.S)
+    # Yalnız şablona ait notlar ("<!-- ŞABLON: ... -->") üretilen rapora taşınmaz.
+    template = re.sub(r"<!-- ŞABLON:.*?-->\n?", "", template, flags=re.S)
 
     def number(store, key):
         return store.setdefault(key, len(store) + 1)
@@ -536,9 +555,9 @@ def render(template, nums):
         name = next((RAPOR / "figures").glob(f"{key}_*.png")).name
         return f"![Şekil {k}](figures/{name})\n\n**Şekil {k}.** {caption}<!-- görsel: docs/rapor/figures/{name} -->"
 
-    def tablo_ekle(m):
+    def tablo_ekle(m, store=None, prefix=""):
         key, caption = m.group(1), m.group(2)
-        k = number(tabs, key)
+        k = prefix + str(number(tabs if store is None else store, key))
         if key.startswith("@"):
             # Elle yazılmış tablo: içindeki yer tutucular da doldurulur (her sayı kendi kaynak yorumuyla).
             body = pattern.sub(dispatch, blocks[key[1:]].strip())
@@ -550,8 +569,16 @@ def render(template, nums):
             source = f"docs/rapor/tables/{md_path.name}"
         return f"**Tablo {k}.** {caption}\n\n{body}\n<!-- kaynak: {source} -->"
 
+    def ek_ref(m):
+        """Ek tablosuna gönderme: 'Tablo A1' (ekler ana metinden ayrı numaralanır)."""
+        n = number(ek_tabs, m.group(1))
+        ek = f"'{suffix(str(n), m.group(2))}" if m.group(2) else ""
+        return f"Tablo A{n}{ek}"
+
     rules = [(r"\{\{sayi:(\w+)\}\}" + EK, lambda m: sayi(m, "tr")), (r"\{\{sayi_en:(\w+)\}\}", lambda m: sayi(m, "en")),
              (r"\{\{sekil_ekle:(\w+)\|([^}]*)\}\}", sekil_ekle), (r"\{\{tablo_ekle:(@?\w+)\|([^}]*)\}\}", tablo_ekle),
+             (r"\{\{ek_tablo_ekle:(@?\w+)\|([^}]*)\}\}", lambda m: tablo_ekle(m, ek_tabs, "A")),
+             (r"\{\{ek_tablo:(@?\w+)\}\}" + EK, ek_ref),
              (r"\{\{atif:(\w+)\}\}" + EK, atif_ek), (r"\{\{atif:([\w,\s]+)\}\}", atif), (r"\{\{sekil:(\w+)\}\}" + EK, lambda m: ref("Şekil", figs, m)),
              (r"\{\{tablo:(@?\w+)\}\}" + EK, lambda m: ref("Tablo", tabs, m))]
     pattern = re.compile("|".join(f"(?:{p})" for p, _ in rules))
@@ -566,7 +593,7 @@ def render(template, nums):
 
     out = pattern.sub(dispatch, template)
     refs = "\n".join(f"[{i}] {entries[k]}" for k, i in sorted(cites.items(), key=lambda kv: kv[1]))
-    out = out.replace("{{kaynakca}}", refs)
+    out = out.replace("{{kaynakca}}", refs).rstrip() + "\n"          # dosya sonunda boş satır kalmasın
     leftover = re.findall(r"\{\{[^}]*\}\}", out)
     if leftover:
         raise SystemExit(f"Doldurulmamış yer tutucu: {leftover[:5]}")

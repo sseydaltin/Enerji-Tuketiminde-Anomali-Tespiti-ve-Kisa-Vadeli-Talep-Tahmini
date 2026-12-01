@@ -163,11 +163,11 @@ async function main() {
   const lead = fitImage(s, path.join(FIG, "G17_lead_alt_tur_ornekleri.png"), { x: MX, y: TOP, w: W - 2 * MX, h: 3.4 }, "LEAD alt tür örnekleri");
   bullets(s, [
     `${N("lead_bina")} ticari bina, bir yıl, elle etiketlenmiş anomaliler (anomali oranı %${N("lead_anomali_yuzde")})`,
-    "Neden eklendi: yöntemleri gerçek etiketlerle sınamak (ders yürütücüsünün onayıyla)",
+    "Neden eklendi: yöntemleri gerçek etiketlerle sınamak (ek doğrulama)",
     `Etiketlerin çoğu veri kalitesi olayı: donmuş okuma %${N("lead_pay_frozen")}, boşluk kenarı %${N("lead_pay_gap_edge")}, davranışsal %${N("lead_pay_other")}`,
     `Bina bazında bölme: ${N("lead_train_bina")} / ${N("lead_val_bina")} / ${N("lead_test_bina")} bina, ${N("lead_seed_n")} seed`,
   ], { x: MX, y: lead.y + lead.h + 0.25, w: W - 2 * MX, h: BOTTOM - (lead.y + lead.h + 0.25) });
-  notes(s, "Dilara", "Hanede gerçek etiket olmadığı için ders yürütücüsünün onayıyla LEAD1.0 veri setini ek doğrulama olarak ekledik. Bu veride ticari binaların sayaç okumaları elle anomali olarak etiketlenmiş. İncelediğimizde etiketlerin çoğunun donmuş okuma ve veri boşluğu gibi veri kalitesi olayları olduğunu gördük; bu yüzden asıl ilgilendiğimiz davranışsal anomalileri ayrı bir alt tür olarak değerlendirdik. Görülmemiş binalara genellemeyi ölçmek için bölmeyi bina bazında yaptık.");
+  notes(s, "Dilara", "Hanede gerçek etiket olmadığı için LEAD1.0 veri setini ek doğrulama olarak ekledik. Bu veride ticari binaların sayaç okumaları elle anomali olarak etiketlenmiş. İncelediğimizde etiketlerin çoğunun donmuş okuma ve veri boşluğu gibi veri kalitesi olayları olduğunu gördük; bu yüzden asıl ilgilendiğimiz davranışsal anomalileri ayrı bir alt tür olarak değerlendirdik. Görülmemiş binalara genellemeyi ölçmek için bölmeyi bina bazında yaptık.");
 
   // 5 — Veri hazırlama, sızıntı önlemleri ve test protokolü
   s = content("Veri setleri", "Veri hazırlama, sızıntı önlemleri ve test protokolü");
@@ -302,7 +302,7 @@ async function main() {
   [["H1", "Sızıntısız veri hattı", "Karşılandı", COL.nn],
    ["H2", `RMSE, SN168'den %${N("h2_rmse_kazanc")} düşük (hedef %${N("hedef_h2_rmse")})`, "Karşılandı", COL.nn],
    ["H3", `Olay F1 ${N("an_test_main_a3_s2s_norm_f1")} (hedef ${N("hedef_h3_f1")})`, "Karşılanmadı", COL.other],
-   ["H4", "Hata analizi ve çalışan demo", "Karşılandı", COL.nn]].forEach(([code, body, state, color], i) => {
+   ["H4", "Hata analizi ve demo; A3–v2 kural doğrulaması yapılmadı", "Kısmen", COL.gap]].forEach(([code, body, state, color], i) => {
     const y = TOP + 0.1 + i * 1.2;
     s.addShape("roundRect", { x: MX, y, w: 5.6, h: 1.0, fill: { color: COL.light }, line: { color: COL.light }, rectRadius: 0.08 });
     s.addText(code, { x: MX + 0.2, y, w: 0.8, h: 1.0, fontFace: FONT, fontSize: 22, bold: true, color, valign: "middle",
@@ -315,7 +315,7 @@ async function main() {
     "Kışta seçilen eşik ve yıllık normalizasyon yaza taşınmıyor",
     "Gelecek: mevsime duyarlı eşik, kayan başlangıçlı değerlendirme, LEAD'de bina gruplu çapraz doğrulamayla seçim",
   ], { x: 6.8, y: TOP + 0.1, w: W - 6.8 - MX, h: BOTTOM - TOP }, 18);
-  notes(s, "Ortak (Dilara: hedefler; Şeyda: gelecek çalışmalar)", "H1, H2 ve H4 hedeflerini karşıladık; anomali tespitindeki olay F1 hedefini (H3) karşılayamadık ve bunun nedenlerini gösterdik. En önemli dersimiz, toplulaştırma düzeyinin başarıyı yöntem seçiminden daha fazla belirlemesi. İkinci ders, kış döneminde seçilen sabit eşiğin yaza taşınamaması. Gelecekte mevsime duyarlı eşik, kayan başlangıçlı değerlendirme ve LEAD'de bina gruplu çapraz doğrulamayla seçim yapmayı öneriyoruz.");
+  notes(s, "Ortak (Dilara: hedefler; Şeyda: gelecek çalışmalar)", "H1 ve H2 hedeflerini karşıladık. H4'ü kısmen karşıladık: hata analizi ve demo hazır, ancak v2 ana koda birleştirilmediği için A3 ile v2 karşılaştırmasının uygulamada ve deney betiğinde aynı kuralı kullandığını doğrulamadık. Anomali tespitindeki olay F1 hedefini (H3) karşılayamadık ve bunun nedenlerini gösterdik. En önemli dersimiz, toplulaştırma düzeyinin başarıyı yöntem seçiminden daha fazla belirlemesi. İkinci ders, kış döneminde seçilen sabit eşiğin yaza taşınamaması. Gelecekte mevsime duyarlı eşik, kayan başlangıçlı değerlendirme ve LEAD'de bina gruplu çapraz doğrulamayla seçim yapmayı öneriyoruz.");
 
   // 16 — Kapanış
   s = pres.addSlide({ masterName: "KAPAK", sectionTitle: "Sonuç" });
